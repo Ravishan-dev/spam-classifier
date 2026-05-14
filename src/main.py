@@ -1,30 +1,31 @@
-import math
-import random
+import numpy as np
 import string
 
+mail = input("Enter Your Message : ")
 
-mail = input("Enter your message : ")
-
-training_data = [
-    ["win free iphone", 1.0],
-    ["Limited offer click now", 1.0],
-    ["claim now", 1.0],
-    ["You won the mega prize", 1.0],
-
-    ["how are you", 0.0],
-    ["Did you complete your task", 0.0],
-    ["You're Fired", 0.0],
-    ["Please contact HR", 0.0]
+#Training Data
+data = [
+    ["win free money", 1],
+    ["Claim you're free offer now", 1],
+    ["limited offer",1],
+    ["click now", 1],
+    ["win free iphone", 1],
+    ["You won the mega price", 1],
+    
+    ["how are you", 0],
+    ["did you complete your task", 0],
+    ["You're fired", 0],
+    ["Please Contact HR", 0]
 ]
 
-#Hyprparameter
+#Hyprparameters
 lerning_rate = 0.1
-epoches = 1000
+epoches = 10000
 
 vocabulary = []
 
-#Clean and tokenize text
-def tokenize(text):
+#Torkenizing and Slicing text
+def tokenizer(text):
     text = text.lower()
 
     for p in string.punctuation:
@@ -33,75 +34,70 @@ def tokenize(text):
     return text.split()
 
 
-#Build vocabulary
-for message, label in training_data:
-    words = tokenize(message)
+#Buid Vocabulary
+for message, label in data:
+    words = tokenizer(message)
 
     for word in words:
         if word not in vocabulary:
             vocabulary.append(word)
 
+#Vectorize Text 
 def vect_mail(message):
-    words = tokenize(message)
+    words = tokenizer(message)
 
     vector = []
 
-    for vocab in vocabulary:
-        if vocab in words:
-            vector.append(1)
-        else:
-            vector.append(0)
+    for vocab_word in vocabulary:
+        count = words.count(vocab_word)
+        vector.append(count)
 
-    return vector
-
+    return np.array(vector)
 
 x_train = []
 y_train = []
 
-for message, label in training_data:
+#Return each data set as an Array
+for message, label in data:
     x_train.append(vect_mail(message))
     y_train.append(label)
 
-#Initialize random weights and bias between -0.1 - 0.1
-weights = [random.uniform(-0.1, 0.1) for _ in range(len(vocabulary))]
-bias = random.uniform(-0.1, 0.1)
+x_train = np.array(x_train)
+y_train = np.array(y_train)
 
-#Sigmoid activation
-def sigmoid(value):
-    value = max(-500, min(500, value))
-    return 1 / (1 + math.exp(-value))
 
-#Train loop
+#Setting up random weights and bias
+weights = np.random.randn(len(vocabulary))
+bias = np.random.randn()
+
+#Activation Function
+def sigmoid(weighted_sum):
+    weighted_sum = np.clip(weighted_sum, -500, 500)
+    return 1 / (1 + np.exp(-weighted_sum))
+
+#Training Loop
 for epoch in range(epoches):
-    combined = list(zip(x_train, y_train))
+   
+    for i in range(len(x_train)):        
+        z = np.dot(x_train[i], weights) + bias       
+        prediction = sigmoid(z)
 
-    for message, label in combined:
-        for j in range(len(message)):
-            weighted_sum = message[j] * weights[j] + bias
-            
-            prediction = sigmoid(weighted_sum)
+        error = prediction - y_train[i]
+        weights -= lerning_rate * error * x_train[i]
+        bias -= lerning_rate * error
+  
+def predict(message):
+    vector = vect_mail(message)
 
-            error = prediction - label
+    weighted_sum = np.dot(vector, weights) + bias
 
-            weights[j] += lerning_rate * error * message[j]
-            bias += lerning_rate * error
+    prediction = sigmoid(weighted_sum)
 
-            print("Updated Weight" + str(weights[j]))
-            print("")
-            print("Updated Bias" + str(bias))
+    if prediction >= 0.5:
+        print("Spam")
+    else:
+        print("Ham")
 
-mail_vector = vect_mail(mail)
+    print("Posibillity : " +str(prediction))
 
-weighted_sum = bias
-
-for j in range(len(weights)):
-    weighted_sum += mail_vector[j] * weights[j]
-
-prediction = sigmoid(weighted_sum)
-
-print("\nSpam Probability:", prediction)
-
-if prediction >= 0.5:
-    print("Prediction: Spam")
-else:
-    print("Prediction: Not Spam")
+predict(mail)
