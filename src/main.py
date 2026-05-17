@@ -1,22 +1,26 @@
 import numpy as np
 import string
+import pandas as pd
 
 mail = input("Enter Your Message : ")
+df = pd.read_csv("../data/spam.csv", encoding='latin-1')
+
+messages = df["v2"]
+labels = df["v1"]
 
 #Training Data
-data = [
-    ["win free money", 1],
-    ["Claim you're free offer now", 1],
-    ["limited offer",1],
-    ["click now", 1],
-    ["win free iphone", 1],
-    ["You won the mega price", 1],
-    
-    ["how are you", 0],
-    ["did you complete your task", 0],
-    ["You're fired", 0],
-    ["Please Contact HR", 0]
-]
+data = []
+
+for i in range(len(messages)):
+
+    message = str(messages[i])
+
+    if labels[i] == 'spam':
+        label = 1
+    else:
+        label = 0
+
+    data.append([message, label])
 
 #Hyprparameters
 lerning_rate = 0.1
